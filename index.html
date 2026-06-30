@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>Musify</title>
+  <meta name="description" content="Your personal music player. Upload and play your own music library." />
+  <meta name="theme-color" content="#f57c00" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Musify" />
+  <meta property="og:title" content="Musify" />
+  <meta property="og:description" content="Your personal music player." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="opengraph.jpg" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" sizes="192x192" href="apple-touch-icon.png" />
+  <link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152x152.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/jsmediatags@3.9.7/dist/jsmediatags.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #111111;
+      --bg2: #1a1a1a;
+      --bg3: #222222;
+      --surface: #1c1c1c;
+      --border: #2a2a2a;
+      --text: #f0f0f0;
+      --text2: #aaaaaa;
+      --text3: #666666;
+      --orange: #f57c00;
+      --orange2: #ff8c00;
+      --orange-dim: rgba(245,124,0,0.15);
+      --radius: 12px;
+      --nav-h: 60px;
+      --mini-h: 64px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); }
+    body { overflow: hidden; }
+    #app { display: flex; flex-direction: column; height: 100dvh; width: 100%; position: relative; background: var(--bg); }
+    @media (max-width: 639px) { #app { max-width: 100%; } }
+    @media (min-width: 640px) { body { background: var(--bg); } #app { max-width: none; } }
+
+    .page { display: none; flex: 1; overflow-y: auto; padding-bottom: 8px; }
+    .page.active { display: flex; flex-direction: column; }
+    .page-scroll { flex: 1; overflow-y: auto; }
+
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 800; color: var(--orange); }
+    .brand svg { width: 22px; height: 22px; }
+    .header-icons { display: flex; gap: 12px; }
+    .icon-btn { background: none; border: none; color: var(--text2); cursor: pointer; padding: 6px; border-radius: 50%; transition: color 0.2s; display: flex; align-items: center; }
+    .icon-btn:hover { color: var(--orange); }
+    .icon-btn svg { width: 22px; height: 22px; }
+
+    .greeting { padding: 12px 20px 0; }
+    .greeting h1 { font-size: 28px; font-weight: 800; line-height: 1.2; }
+    .greeting p { color: var(--text2); font-size: 14px; margin-top: 4px; }
+
+    .section { margin-top: 24px; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; padding: 0 20px 12px; }
+    .section-title { font-size: 18px; font-weight: 700; }
+    .see-all { color: var(--orange); font-size: 14px; font-weight: 500; background: none; border: none; cursor: pointer; }
+
+    .recents-scroll { display: flex; gap: 14px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+    .recents-scroll::-webkit-scrollbar { display: none; }
+    .album-card { flex-shrink: 0; width: 110px; cursor: pointer; }
+    .album-card-art { width: 110px; height: 110px; border-radius: var(--radius); overflow: hidden; background: var(--bg3); display: flex; align-items: center; justify-content: center; }
+    .album-card-art img { width: 100%; height: 100%; object-fit: cover; }
+    .album-card-art .art-placeholder { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 800; color: rgba(255,255,255,0.3); }
+    .album-card-title { font-size: 13px; font-weight: 600; margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .album-card-sub { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+    .list { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; }
+    .list-item { display: flex; align-items: center; gap: 14px; padding: 10px 10px; border-radius: var(--radius); cursor: pointer; transition: background 0.15s; }
+    .list-item:hover, .list-item:active { background: var(--bg3); }
+    .list-art { width: 52px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--bg3); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: rgba(255,255,255,0.3); }
+    .list-art img { width: 100%; height: 100%; object-fit: cover; }
+    .list-info { flex: 1; min-width: 0; }
+    .list-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+    .list-action { color: var(--text3); padding: 6px; border-radius: 50%; background: none; border: none; cursor: pointer; display: flex; align-items: center; }
+    .list-action:hover { color: var(--orange); }
+    .list-action svg { width: 18px; height: 18px; }
+
+    #bottom-nav { display: flex; align-items: stretch; height: var(--nav-h); background: var(--bg2); border-top: 1px solid var(--border); flex-shrink: 0; }
+    .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; border: none; background: none; color: var(--text3); font-size: 10px; font-weight: 500; transition: color 0.2s; padding: 0; font-family: inherit; }
+    .nav-tab:hover { color: var(--text2); }
+    .nav-tab.active { color: var(--orange); }
+    .nav-tab svg { width: 22px; height: 22px; }
+
+    #mini-player { display: none; align-items: center; gap: 12px; padding: 10px 16px; background: var(--bg2); border-top: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
+    #mini-player.visible { display: flex; }
+    .mini-art { width: 44px; height: 44px; border-radius: 8px; background: var(--bg3); flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .mini-art img { width: 100%; height: 100%; object-fit: cover; }
+    .mini-info { flex: 1; min-width: 0; }
+    .mini-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini-artist { font-size: 12px; color: var(--text2); }
+    .mini-controls { display: flex; align-items: center; gap: 4px; }
+    .ctrl-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; display: flex; align-items: center; border-radius: 50%; transition: color 0.2s; }
+    .ctrl-btn:hover { color: var(--orange); }
+    .ctrl-btn svg { width: 22px; height: 22px; }
+    .play-btn-orange { color: var(--orange) !important; }
+
+    .search-wrap { padding: 16px 20px; }
+    .search-bar { display: flex; align-items: center; gap: 10px; background: var(--bg3); border-radius: 12px; padding: 10px 14px; border: 1px solid var(--border); }
+    .search-bar input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-size: 15px; font-family: inherit; }
+    .search-bar input::placeholder { color: var(--text3); }
+    .search-bar svg { color: var(--text3); width: 18px; height: 18px; flex-shrink: 0; }
+    .filter-tabs { display: flex; gap: 8px; padding: 0 20px 16px; overflow-x: auto; scrollbar-width: none; }
+    .filter-tabs::-webkit-scrollbar { display: none; }
+    .filter-tab { flex-shrink: 0; padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border); background: none; color: var(--text2); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+    .filter-tab.active { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; gap: 12px; color: var(--text3); text-align: center; }
+    .empty-state svg { width: 48px; height: 48px; opacity: 0.4; }
+    .empty-state h3 { font-size: 17px; font-weight: 600; color: var(--text2); }
+    .empty-state p { font-size: 14px; line-height: 1.5; }
+
+    .lib-tabs { display: flex; border-bottom: 1px solid var(--border); padding: 0 20px; }
+    .lib-tab { flex: 1; padding: 14px 0; font-size: 13px; font-weight: 600; color: var(--text3); border: none; background: none; cursor: pointer; font-family: inherit; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all 0.2s; }
+    .lib-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+    .upload-btn { display: flex; align-items: center; gap: 10px; margin: 16px 20px; padding: 14px 18px; background: var(--orange-dim); border: 1px dashed var(--orange); border-radius: var(--radius); color: var(--orange); font-size: 15px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.2s; width: calc(100% - 40px); }
+    .upload-btn:hover { background: rgba(245,124,0,0.25); }
+    .upload-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    #file-input { display: none; }
+
+    .ipod-page { background: var(--bg); }
+    .ipod-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; }
+    .ipod-title { font-size: 24px; font-weight: 800; }
+    .ipod-battery { display: flex; align-items: center; gap: 4px; color: var(--text2); font-size: 12px; }
+    .ipod-battery svg { width: 18px; height: 18px; }
+    .now-playing-box { margin: 0 16px; background: var(--orange); border-radius: 16px; padding: 14px; }
+    .now-playing-box .np-label { font-size: 11px; font-weight: 700; color: rgba(0,0,0,0.6); text-transform: uppercase; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+    .np-play-icon { width: 14px; height: 14px; }
+    .np-counter { font-size: 12px; color: rgba(0,0,0,0.6); margin-top: 6px; }
+    .np-track-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .np-art { width: 52px; height: 52px; border-radius: 8px; background: rgba(0,0,0,0.3); flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .np-art img { width: 100%; height: 100%; object-fit: cover; }
+    .np-art-icon { opacity: 0.5; }
+    .np-meta { flex: 1; min-width: 0; }
+    .np-title { font-size: 16px; font-weight: 700; color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .np-artist { font-size: 13px; color: rgba(0,0,0,0.7); margin-top: 2px; }
+    .np-album { font-size: 12px; color: rgba(0,0,0,0.6); margin-top: 1px; }
+    .np-progress-wrap { margin-top: 12px; }
+    .np-progress { width: 100%; height: 4px; background: rgba(0,0,0,0.25); border-radius: 2px; appearance: none; outline: none; cursor: pointer; }
+    .np-progress::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #000; }
+    .np-times { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: rgba(0,0,0,0.65); font-weight: 600; }
+
+    .wheel-wrap { display: flex; flex-direction: column; align-items: center; padding: 20px 0 8px; }
+    .wheel-menu { font-size: 13px; font-weight: 700; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+    .wheel { position: relative; width: 220px; height: 220px; }
+    .wheel-outer { width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #3a3a3a, #1a1a1a); box-shadow: 0 8px 32px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; position: relative; }
+    .wheel-btn { position: absolute; background: none; border: none; cursor: pointer; color: var(--text2); display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: color 0.1s; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+    .wheel-btn:active { color: var(--orange); }
+    .wheel-btn svg { width: 20px; height: 20px; }
+    .wheel-top { top: 14px; left: 50%; transform: translateX(-50%); width: 60px; height: 44px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 700; color: var(--text2); }
+    .wheel-left { left: 12px; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; }
+    .wheel-right { right: 12px; top: 50%; transform: translateY(-50%); width: 50px; height: 50px; }
+    .wheel-bottom { bottom: 14px; left: 50%; transform: translateX(-50%); width: 60px; height: 44px; }
+    .wheel-center { width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #2e2e2e, #111); box-shadow: 0 4px 16px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.06); border: 2px solid #333; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .wheel-center svg { width: 24px; height: 24px; color: var(--text2); }
+    .wheel-center:active .wc-icon { color: var(--orange); }
+
+    .ipod-nav { display: flex; align-items: stretch; padding: 0 4px; border-top: 1px solid var(--border); background: var(--bg2); flex-shrink: 0; }
+    .ipod-nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 0; font-size: 10px; color: var(--text3); cursor: pointer; border: none; background: none; font-family: inherit; font-weight: 500; transition: color 0.2s; }
+    .ipod-nav-tab.active { color: var(--orange); }
+    .ipod-nav-tab svg { width: 20px; height: 20px; }
+
+    .settings-header { display: flex; align-items: center; gap: 10px; padding: 16px 20px; }
+    .back-btn { background: none; border: none; color: var(--orange); cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; font-family: inherit; padding: 0; }
+    .back-btn svg { width: 20px; height: 20px; }
+    .settings-title { font-size: 22px; font-weight: 700; color: var(--orange); }
+    .settings-section { margin-bottom: 8px; }
+    .settings-section-label { font-size: 12px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; padding: 8px 20px 4px; }
+    .settings-group { background: var(--surface); border-radius: var(--radius); margin: 0 12px; overflow: hidden; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; gap: 12px; }
+    .settings-row:last-child { border-bottom: none; }
+    .settings-row:hover { background: var(--bg3); }
+    .settings-row-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+    .settings-row-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .settings-row-icon svg { width: 18px; height: 18px; }
+    .settings-row-label { font-size: 15px; font-weight: 500; }
+    .settings-row-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .settings-row-right { display: flex; align-items: center; gap: 8px; color: var(--text3); flex-shrink: 0; }
+    .settings-row-right svg { width: 16px; height: 16px; }
+    .settings-row-value { font-size: 14px; color: var(--text3); }
+    .upload-row { background: var(--orange-dim); border: 1px solid rgba(245,124,0,0.3); }
+    .upload-row .settings-row-label { color: var(--orange); }
+    .upload-row .settings-row-sub { color: rgba(245,124,0,0.8); }
+    .upload-row .settings-row-icon { background: rgba(245,124,0,0.2); color: var(--orange); }
+    .upload-row:hover { background: rgba(245,124,0,0.2); }
+
+    .toggle { position: relative; width: 48px; height: 28px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: #444; border-radius: 14px; transition: background 0.2s; cursor: pointer; }
+    .toggle-slider::before { content: ''; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform 0.2s; }
+    .toggle input:checked + .toggle-slider { background: var(--orange); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+
+    .track-row { display: flex; align-items: center; gap: 12px; padding: 10px 20px; cursor: pointer; transition: background 0.15s; }
+    .track-row:hover { background: var(--bg3); }
+    .track-row.playing .track-title { color: var(--orange); }
+    .track-num { width: 20px; text-align: center; font-size: 13px; color: var(--text3); flex-shrink: 0; }
+    .track-art-sm { width: 42px; height: 42px; border-radius: 8px; background: var(--bg3); flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .track-art-sm img { width: 100%; height: 100%; object-fit: cover; }
+    .track-info { flex: 1; min-width: 0; }
+    .track-title { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-artist { font-size: 13px; color: var(--text2); }
+    .track-duration { font-size: 12px; color: var(--text3); flex-shrink: 0; }
+
+    * { scrollbar-width: thin; scrollbar-color: var(--bg3) transparent; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-up { animation: fadeUp 0.3s ease forwards; }
+    .fade-up-1 { animation-delay: 0.05s; opacity: 0; }
+    .fade-up-2 { animation-delay: 0.1s; opacity: 0; }
+    .fade-up-3 { animation-delay: 0.15s; opacity: 0; }
+
+    #page-ipod { overflow: hidden; }
+    #page-ipod .page-scroll { overflow: hidden; display: flex; flex-direction: column; }
+
+    /* Desktop: make lists and grids wider */
+    @media (min-width: 640px) {
+      .recents-scroll { gap: 18px; }
+      .album-card { width: 140px; }
+      .album-card-art { width: 140px; height: 140px; }
+      .list-item, .track-row, .settings-row { max-width: 720px; margin-left: auto; margin-right: auto; }
+      .section-header, .lib-tabs, .filter-tabs { max-width: 720px; margin-left: auto; margin-right: auto; padding-left: 8px; padding-right: 8px; }
+      .search-bar { max-width: 720px; margin-left: auto; margin-right: auto; }
+      .upload-btn { max-width: 720px; margin-left: auto; margin-right: auto; }
+      .ipod-header, .now-playing-box { max-width: 720px; margin-left: auto; margin-right: auto; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME PAGE -->
+  <div id="page-home" class="page active">
+    <div class="header">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        musify
+      </div>
+      <div class="header-icons">
+        <button class="icon-btn" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+      </div>
+    </div>
+    <div class="page-scroll" id="home-scroll">
+      <div class="greeting fade-up fade-up-1"><h1 id="greeting-text">Good evening</h1><p>Let's play something great.</p></div>
+      <div class="section fade-up fade-up-2" id="recents-section">
+        <div class="section-header"><span class="section-title">Recently played</span><button class="see-all" onclick="navigate('library')">See all</button></div>
+        <div class="recents-scroll" id="recents-list"></div>
+      </div>
+      <div class="section fade-up fade-up-3">
+        <div class="section-header"><span class="section-title">Playlists</span><button class="see-all" onclick="navigate('library')">See all</button></div>
+        <div class="list" id="home-playlists"></div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+
+  <!-- SEARCH PAGE -->
+  <div id="page-search" class="page">
+    <div class="header">
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Search</div>
+    </div>
+    <div class="search-wrap">
+      <div class="search-bar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="search-input" placeholder="Songs, artists, albums..." autocomplete="off" />
+      </div>
+    </div>
+    <div class="filter-tabs" id="filter-tabs">
+      <button class="filter-tab active" data-filter="all">All</button>
+      <button class="filter-tab" data-filter="songs">Songs</button>
+      <button class="filter-tab" data-filter="artists">Artists</button>
+      <button class="filter-tab" data-filter="albums">Albums</button>
+    </div>
+    <div id="search-results" class="page-scroll"></div>
+  </div>
+
+  <!-- LIBRARY PAGE -->
+  <div id="page-library" class="page">
+    <div class="header">
+      <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Library</div>
+    </div>
+    <div class="lib-tabs">
+      <button class="lib-tab active" data-libtab="songs">Songs</button>
+      <button class="lib-tab" data-libtab="playlists">Playlists</button>
+      <button class="lib-tab" data-libtab="artists">Artists</button>
+      <button class="lib-tab" data-libtab="albums">Albums</button>
+    </div>
+    <div class="page-scroll" id="library-content"></div>
+  </div>
+
+  <!-- IPOD PAGE -->
+  <div id="page-ipod" class="page">
+    <div class="page-scroll">
+      <div class="ipod-header">
+        <span class="ipod-title">iPod</span>
+        <div class="ipod-battery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="2"/><rect x="18" y="10" width="4" height="4"/><rect x="4" y="9" width="10" height="6" rx="1" fill="currentColor" stroke="none"/></svg></div>
+      </div>
+      <div class="now-playing-box">
+        <div class="np-label"><svg class="np-play-icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>Now Playing</div>
+        <div class="np-counter" id="np-counter">— of —</div>
+        <div class="np-track-row">
+          <div class="np-art" id="np-art"><svg class="np-art-icon" width="28" height="28" viewBox="0 0 24 24" fill="rgba(0,0,0,0.5)"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+          <div class="np-meta">
+            <div class="np-title" id="np-title">No track selected</div>
+            <div class="np-artist" id="np-artist">—</div>
+            <div class="np-album" id="np-album">—</div>
+          </div>
+        </div>
+        <div class="np-progress-wrap">
+          <input type="range" class="np-progress" id="np-progress" min="0" max="100" value="0" />
+          <div class="np-times"><span id="np-current">0:00</span><span id="np-remaining">-0:00</span></div>
+        </div>
+      </div>
+      <div class="wheel-wrap">
+        <div class="wheel-menu">MENU</div>
+        <div class="wheel">
+          <div class="wheel-outer">
+            <button class="wheel-btn wheel-left" onclick="prevTrack()" title="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+            <button class="wheel-btn wheel-right" onclick="nextTrack()" title="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+            <button class="wheel-btn wheel-bottom" onclick="togglePlay()" title="Play/Pause" id="wheel-play-btn"><svg id="wheel-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+            <button class="wheel-btn wheel-top" onclick="navigate('home')">MENU</button>
+            <div class="wheel-center" onclick="togglePlay()" id="wheel-center"><svg class="wc-icon" id="wheel-center-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="ipod-nav">
+        <button class="ipod-nav-tab active" onclick="navigate('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>My Music</button>
+        <button class="ipod-nav-tab" onclick="navigate('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Playlists</button>
+        <button class="ipod-nav-tab" onclick="navigate('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Artists</button>
+        <button class="ipod-nav-tab" onclick="navigate('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Albums</button>
+        <button class="ipod-nav-tab" onclick="navigate('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>More</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS PAGE -->
+  <div id="page-settings" class="page">
+    <div class="page-scroll">
+      <div class="settings-header"><div class="settings-title">Settings</div></div>
+      <div class="settings-section">
+        <div class="settings-section-label">Account</div>
+        <div class="settings-group">
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></div><div><div class="settings-row-label">Theme</div></div></div><div class="settings-row-right"><span class="settings-row-value">Black &amp; Orange</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></div><div class="settings-row-label">iPod Mode</div></div><div class="settings-row-right"><label class="toggle"><input type="checkbox" id="toggle-ipod" checked onchange="saveSettings()" /><span class="toggle-slider"></span></label></div></div>
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div><div class="settings-row-label">Data</div></div><div class="settings-row-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-label">Music</div>
+        <div class="settings-group">
+          <div class="settings-row upload-row" onclick="document.getElementById('file-input').click()">
+            <div class="settings-row-left"><div class="settings-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div><div><div class="settings-row-label">Upload Music</div><div class="settings-row-sub">Import songs from your files</div></div></div>
+            <div class="settings-row-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--orange)"><polyline points="9 18 15 12 9 6"/></svg></div>
+          </div>
+          <div class="settings-row" onclick="navigate('library')">
+            <div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div class="settings-row-label">Manage Music</div></div>
+            <div class="settings-row-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-label">Playback</div>
+        <div class="settings-group">
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div><div class="settings-row-label">Equalizer</div></div><div class="settings-row-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg></div><div class="settings-row-label">Crossfade</div></div><div class="settings-row-right"><span class="settings-row-value">Off</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div><div class="settings-row-label">Gapless Playback</div></div><div class="settings-row-right"><label class="toggle"><input type="checkbox" id="toggle-gapless" checked onchange="saveSettings()" /><span class="toggle-slider"></span></label></div></div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-label">Other</div>
+        <div class="settings-group">
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div class="settings-row-label">About Musify</div></div><div class="settings-row-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+          <div class="settings-row"><div class="settings-row-left"><div class="settings-row-icon" style="background:#2a2a2a;color:#aaa;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="settings-row-label">Privacy Policy</div></div><div class="settings-row-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+  </div>
+
+  <!-- Mini Player -->
+  <div id="mini-player" onclick="navigate('ipod')">
+    <div class="mini-art" id="mini-art"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+    <div class="mini-info"><div class="mini-title" id="mini-title">—</div><div class="mini-artist" id="mini-artist">—</div></div>
+    <div class="mini-controls" onclick="event.stopPropagation()">
+      <button class="ctrl-btn" onclick="prevTrack()" title="Previous"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg></button>
+      <button class="ctrl-btn play-btn-orange" id="mini-play-btn" onclick="togglePlay()" title="Play/Pause"><svg id="mini-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg></button>
+      <button class="ctrl-btn" onclick="nextTrack()" title="Next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav id="bottom-nav">
+    <button class="nav-tab active" data-page="home" onclick="navigate('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</button>
+    <button class="nav-tab" data-page="search" onclick="navigate('search')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Search</button>
+    <button class="nav-tab" data-page="library" onclick="navigate('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Library</button>
+    <button class="nav-tab" data-page="ipod" onclick="navigate('ipod')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>iPod</button>
+    <button class="nav-tab" data-page="settings" onclick="navigate('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
+  </nav>
+
+  <input type="file" id="file-input" accept="audio/*" multiple />
+</div>
+
+<script>
+// ─── IndexedDB ──────────────────────────────────────────────────────────────────────
+const DB_NAME = 'MusifyDB';
+const DB_VERSION = 1;
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => { db = req.result; resolve(db); };
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('tracks')) {
+        d.createObjectStore('tracks', { keyPath: 'id' });
+      }
+      if (!d.objectStoreNames.contains('covers')) {
+        d.createObjectStore('covers', { keyPath: 'id' });
+      }
+      if (!d.objectStoreNames.contains('audio')) {
+        d.createObjectStore('audio', { keyPath: 'id' });
+      }
+    };
+  });
+}
+
+function saveTrackToDB(track, coverBlob, audioBlob) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['tracks', 'covers', 'audio'], 'readwrite');
+    const record = {
+      id: track.id,
+      title: track.title,
+      artist: track.artist,
+      album: track.album,
+      duration: track.duration,
+      addedAt: track.addedAt,
+      playCount: track.playCount,
+      lastPlayed: track.lastPlayed,
+      fileName: track.fileName
+    };
+    tx.objectStore('tracks').put(record);
+    if (coverBlob) tx.objectStore('covers').put({ id: track.id, blob: coverBlob });
+    if (audioBlob) tx.objectStore('audio').put({ id: track.id, blob: audioBlob });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function getAllTracksFromDB() {
+  return new Promise((resolve) => {
+    const tx = db.transaction(['tracks', 'covers', 'audio'], 'readonly');
+    const tracksStore = tx.objectStore('tracks');
+    const coversStore = tx.objectStore('covers');
+    const audioStore = tx.objectStore('audio');
+    const tracks = [], covers = [], audios = [];
+    tracksStore.openCursor().onsuccess = (e) => {
+      const c = e.target.result;
+      if (c) { tracks.push(c.value); c.continue(); }
+      else { coversStore.openCursor().onsuccess = (e2) => {
+        const c2 = e2.target.result;
+        if (c2) { covers.push(c2.value); c2.continue(); }
+        else { audioStore.openCursor().onsuccess = (e3) => {
+          const c3 = e3.target.result;
+          if (c3) { audios.push(c3.value); c3.continue(); }
+          else { resolve({ tracks, covers, audios }); }
+        }; }
+      }; }
+    };
+  });
+}
+
+function deleteTrackFromDB(id) {
+  return new Promise((resolve) => {
+    const tx = db.transaction(['tracks', 'covers', 'audio'], 'readwrite');
+    tx.objectStore('tracks').delete(id);
+    tx.objectStore('covers').delete(id);
+    tx.objectStore('audio').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
+}
+
+// ─── State ───────────────────────────────────────────────────────────────────────────────
+const state = {
+  library: [],       // loaded in-memory, covers as object URLs
+  playlists: [],
+  queue: [],
+  queueIndex: -1,
+  isPlaying: false,
+  currentPage: 'home',
+  libTab: 'songs',
+  searchFilter: 'all',
+  settings: { ipodMode: true, gapless: true }
+};
+
+const DEMO_PLAYLISTS = [
+  { id: 'p1', name: 'My Favorites', trackIds: [], createdAt: Date.now() - 5e7 },
+  { id: 'p2', name: 'Chill Vibes',  trackIds: [], createdAt: Date.now() - 4e7 },
+  { id: 'p3', name: 'Gym Mode',     trackIds: [], createdAt: Date.now() - 3e7 },
+  { id: 'p4', name: 'Late Nights',  trackIds: [], createdAt: Date.now() - 2e7 },
+];
+const PLAYLIST_COLORS = ['#3b82f6','#8b5cf6','#10b981','#6366f1'];
+
+// ─── Audio ───────────────────────────────────────────────────────────────────────────────
+const audio = new Audio();
+audio.addEventListener('timeupdate', onTimeUpdate);
+audio.addEventListener('ended', onTrackEnd);
+audio.addEventListener('loadedmetadata', () => updateProgressUI());
+
+function currentTrack() { return state.queue[state.queueIndex] ? state.library.find(t => t.id === state.queue[state.queueIndex]) : null; }
+
+function playTrack(trackId) {
+  const idx = state.queue.indexOf(trackId);
+  if (idx !== -1) state.queueIndex = idx;
+  else { state.queue = state.library.map(t => t.id); state.queueIndex = state.queue.indexOf(trackId); }
+  const track = currentTrack();
+  if (!track) return;
+  audio.src = track.audioUrl;
+  audio.play().catch(() => {});
+  state.isPlaying = true;
+  track.playCount = (track.playCount || 0) + 1;
+  track.lastPlayed = Date.now();
+  saveTrackMeta(track);
+  updatePlayerUI();
+}
+
+function togglePlay() {
+  if (!currentTrack()) return;
+  if (state.isPlaying) { audio.pause(); state.isPlaying = false; }
+  else { audio.play().catch(() => {}); state.isPlaying = true; }
+  updatePlayIcons();
+}
+
+function nextTrack() { if (!state.queue.length) return; state.queueIndex = (state.queueIndex + 1) % state.queue.length; const t = currentTrack(); if (t) { audio.src = t.audioUrl; audio.play().catch(() => {}); state.isPlaying = true; updatePlayerUI(); } }
+function prevTrack() { if (!state.queue.length) return; if (audio.currentTime > 3) { audio.currentTime = 0; return; } state.queueIndex = (state.queueIndex - 1 + state.queue.length) % state.queue.length; const t = currentTrack(); if (t) { audio.src = t.audioUrl; audio.play().catch(() => {}); state.isPlaying = true; updatePlayerUI(); } }
+function onTrackEnd() { nextTrack(); }
+
+function onTimeUpdate() {
+  const d = audio.duration || 0, c = audio.currentTime || 0;
+  const prog = document.getElementById('np-progress');
+  if (prog && !prog._dragging) prog.value = d ? (c / d) * 100 : 0;
+  document.getElementById('np-current').textContent = fmt(c);
+  document.getElementById('np-remaining').textContent = '-' + fmt(d - c);
+}
+
+document.getElementById('np-progress').addEventListener('mousedown', () => { document.getElementById('np-progress')._dragging = true; });
+document.getElementById('np-progress').addEventListener('touchstart', () => { document.getElementById('np-progress')._dragging = true; }, {passive:true});
+document.getElementById('np-progress').addEventListener('input', e => { if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration; });
+document.getElementById('np-progress').addEventListener('change', () => { document.getElementById('np-progress')._dragging = false; });
+
+function updatePlayerUI() {
+  const t = currentTrack();
+  document.getElementById('np-title').textContent  = t ? t.title  : 'No track selected';
+  document.getElementById('np-artist').textContent = t ? t.artist : '\u2014';
+  document.getElementById('np-album').textContent  = t ? t.album  : '\u2014';
+  const npArt = document.getElementById('np-art');
+  if (t && t.coverUrl) npArt.innerHTML = `<img src="${t.coverUrl}" alt="art">`;
+  else npArt.innerHTML = `<svg class="np-art-icon" width="28" height="28" viewBox="0 0 24 24" fill="rgba(0,0,0,0.5)"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+  const total = state.library.length, cur = state.queueIndex + 1;
+  document.getElementById('np-counter').textContent = t ? `${cur} of ${total}` : '\u2014 of \u2014';
+  const mp = document.getElementById('mini-player');
+  if (t) {
+    mp.classList.add('visible');
+    document.getElementById('mini-title').textContent = t.title;
+    document.getElementById('mini-artist').textContent = t.artist;
+    const ma = document.getElementById('mini-art');
+    if (t.coverUrl) ma.innerHTML = `<img src="${t.coverUrl}" alt="art">`;
+    else ma.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+  } else mp.classList.remove('visible');
+  updatePlayIcons();
+  updateProgressUI();
+}
+
+function updateProgressUI() {
+  const d = audio.duration || 0, c = audio.currentTime || 0;
+  document.getElementById('np-current').textContent = fmt(c);
+  document.getElementById('np-remaining').textContent = '-' + fmt(d - c);
+}
+
+const PLAY_SVG = `<polygon points="5 3 19 12 5 21 5 3"/>`;
+const PAUSE_SVG = `<line x1="6" y1="4" x2="6" y2="20"/><line x1="18" y1="4" x2="18" y2="20"/>`;
+function updatePlayIcons() {
+  const icon = state.isPlaying ? PAUSE_SVG : PLAY_SVG;
+  document.getElementById('mini-play-icon').innerHTML = icon;
+  document.getElementById('wheel-play-icon').innerHTML = icon;
+  document.getElementById('wheel-center-icon').innerHTML = icon;
+}
+
+// ─── Navigation ───────────────────────────────────────────────────────────────────────────────
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  const el = document.getElementById('page-' + page);
+  if (el) el.classList.add('active');
+  const tab = document.querySelector(`.nav-tab[data-page="${page}"]`);
+  if (tab) tab.classList.add('active');
+  state.currentPage = page;
+  if (page === 'home') renderHome();
+  if (page === 'library') renderLibrary();
+  if (page === 'search') renderSearch();
+}
+
+function greeting() { const h = new Date().getHours(); if (h < 12) return 'Good morning'; if (h < 17) return 'Good afternoon'; return 'Good evening'; }
+
+// ─── IndexedDB helpers for meta updates ──────────────────────────────────────────────
+function saveTrackMeta(track) {
+  if (!db) return;
+  const tx = db.transaction('tracks', 'readwrite');
+  const store = tx.objectStore('tracks');
+  store.get(track.id).onsuccess = (e) => {
+    const rec = e.target.result;
+    if (rec) { rec.playCount = track.playCount; rec.lastPlayed = track.lastPlayed; store.put(rec); }
+  };
+}
+
+// ─── Render Home ─────────────────────────────────────────────────────────────
+function renderHome() {
+  document.getElementById('greeting-text').textContent = greeting();
+  const recent = [...state.library].filter(t => t.lastPlayed).sort((a,b) => b.lastPlayed - a.lastPlayed).slice(0, 8);
+  const recList = document.getElementById('recents-list');
+  const recSection = document.getElementById('recents-section');
+  if (recent.length === 0) { recSection.style.display = 'none'; }
+  else {
+    recSection.style.display = '';
+    recList.innerHTML = recent.map(t => `
+      <div class="album-card" onclick="playTrack('${t.id}'); navigate('ipod')">
+        <div class="album-card-art">${t.coverUrl ? `<img src="${t.coverUrl}" alt="art">` : `<div class="art-placeholder">${esc(t.title.charAt(0))}</div>`}</div>
+        <div class="album-card-title">${esc(t.title)}</div>
+        <div class="album-card-sub">${esc(t.artist)}</div>
+      </div>`).join('');
+  }
+  const playlists = state.playlists.length ? state.playlists : DEMO_PLAYLISTS;
+  document.getElementById('home-playlists').innerHTML = playlists.slice(0, 5).map((pl, i) => {
+    const color = PLAYLIST_COLORS[i % PLAYLIST_COLORS.length];
+    return `<div class="list-item" onclick="navigate('library')">
+      <div class="list-art" style="background:${color}">${esc(pl.name.charAt(0))}</div>
+      <div class="list-info"><div class="list-title">${esc(pl.name)}</div><div class="list-sub">${pl.trackIds.length} songs</div></div>
+      <button class="list-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button>
+    </div>`;
+  }).join('');
+}
+
+// ─── Render Library ────────────────────────────────────────────────────────────
+function renderLibrary() {
+  const content = document.getElementById('library-content');
+  const tab = state.libTab;
+  if (tab === 'songs') {
+    let html = `<button class="upload-btn" onclick="document.getElementById('file-input').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload Music</button>`;
+    if (state.library.length === 0) html += `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><h3>No music yet</h3><p>Upload your audio files to get started.</p></div>`;
+    else {
+      const cur = currentTrack();
+      html += state.library.map((t, i) => `
+        <div class="track-row ${cur && cur.id === t.id ? 'playing' : ''}" onclick="playTrack('${t.id}'); navigate('ipod')">
+          <div class="track-num">${i+1}</div>
+          <div class="track-art-sm">${t.coverUrl ? `<img src="${t.coverUrl}" alt="art">` : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`}</div>
+          <div class="track-info"><div class="track-title">${esc(t.title)}</div><div class="track-artist">${esc(t.artist)}</div></div>
+          <div class="track-duration">${fmt(t.duration)}</div>
+        </div>`).join('');
+    }
+    content.innerHTML = html;
+  } else if (tab === 'playlists') {
+    const pls = state.playlists.length ? state.playlists : DEMO_PLAYLISTS;
+    content.innerHTML = `<div class="list" style="padding-top:12px">` + pls.map((pl,i) => `
+      <div class="list-item">
+        <div class="list-art" style="background:${PLAYLIST_COLORS[i%4]}">${esc(pl.name.charAt(0))}</div>
+        <div class="list-info"><div class="list-title">${esc(pl.name)}</div><div class="list-sub">${pl.trackIds.length} songs</div></div>
+        <button class="list-action"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg></button>
+      </div>`).join('') + `</div>`;
+  } else if (tab === 'artists') {
+    const artists = [...new Set(state.library.map(t => t.artist))];
+    if (artists.length === 0) content.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><h3>No artists yet</h3><p>Upload music to see artists here.</p></div>`;
+    else content.innerHTML = `<div class="list" style="padding-top:12px">` + artists.map(a => {
+      const tracks = state.library.filter(t => t.artist === a);
+      return `<div class="list-item"><div class="list-art" style="background:#333;font-size:18px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="list-info"><div class="list-title">${esc(a)}</div><div class="list-sub">${tracks.length} songs</div></div></div>`;
+    }).join('') + `</div>`;
+  } else if (tab === 'albums') {
+    const albums = [...new Set(state.library.map(t => t.album))];
+    if (albums.length === 0) content.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/></svg><h3>No albums yet</h3><p>Upload music to see albums here.</p></div>`;
+    else content.innerHTML = `<div class="list" style="padding-top:12px">` + albums.map(al => {
+      const t = state.library.find(t => t.album === al);
+      const cnt = state.library.filter(x => x.album === al).length;
+      return `<div class="list-item"><div class="list-art">${t && t.coverUrl ? `<img src="${t.coverUrl}" alt="art">` : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="4"/></svg>`}</div><div class="list-info"><div class="list-title">${esc(al)}</div><div class="list-sub">${cnt} songs</div></div></div>`;
+    }).join('') + `</div>`;
+  }
+}
+
+// ─── Render Search ─────────────────────────────────────────────────────────────
+function renderSearch() {
+  const q = document.getElementById('search-input').value.toLowerCase().trim();
+  const f = state.searchFilter;
+  const results = document.getElementById('search-results');
+  if (!q) { results.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><h3>Search your library</h3><p>Find songs, artists, and albums.</p></div>`; return; }
+  let tracks = state.library.filter(t => {
+    if (f === 'artists') return t.artist.toLowerCase().includes(q);
+    if (f === 'albums') return t.album.toLowerCase().includes(q);
+    if (f === 'songs') return t.title.toLowerCase().includes(q);
+    return t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) || t.album.toLowerCase().includes(q);
+  });
+  if (tracks.length === 0) { results.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><h3>No results</h3><p>Nothing matched "${esc(q)}".</p></div>`; return; }
+  const cur = currentTrack();
+  results.innerHTML = tracks.map((t,i) => `
+    <div class="track-row ${cur && cur.id === t.id ? 'playing' : ''}" onclick="playTrack('${t.id}'); navigate('ipod')">
+      <div class="track-num">${i+1}</div>
+      <div class="track-art-sm">${t.coverUrl ? `<img src="${t.coverUrl}" alt="art">` : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`}</div>
+      <div class="track-info"><div class="track-title">${esc(t.title)}</div><div class="track-artist">${esc(t.artist)}</div></div>
+      <div class="track-duration">${fmt(t.duration)}</div>
+    </div>`).join('');
+}
+
+// ─── File Upload ──────────────────────────────────────────────────────────────
+document.getElementById('file-input').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  for (const file of files) await processFile(file);
+  e.target.value = '';
+  if (state.currentPage === 'library') renderLibrary();
+  if (state.currentPage === 'home') renderHome();
+});
+
+async function processFile(file) {
+  const audioUrl = URL.createObjectURL(file);
+  const dur = await getAudioDuration(audioUrl);
+  let title = 'Unknown Title', artist = 'Unknown Artist', album = 'Unknown Album';
+  let coverBlob = null;
+
+  // Read metadata with jsmediatags
+  try {
+    const tags = await new Promise((resolve, reject) => {
+      jsmediatags.read(file, { onSuccess: t => resolve(t.tags), onError: e => reject(e) });
+    });
+    if (tags.title) title = tags.title;
+    if (tags.artist) artist = tags.artist;
+    if (tags.album) album = tags.album;
+    if (tags.picture) {
+      const bytes = new Uint8Array(tags.picture.data);
+      coverBlob = new Blob([bytes], { type: tags.picture.format || 'image/jpeg' });
+    }
+  } catch(err) {
+    // No tags available, use filename
+    const name = file.name.replace(/\.[^.]+$/, '');
+    const parts = name.split(' - ');
+    title  = parts.length > 1 ? parts.slice(1).join(' - ').trim() : name;
+    artist = parts.length > 1 ? parts[0].trim() : 'Unknown Artist';
+  }
+
+  const coverUrl = coverBlob ? URL.createObjectURL(coverBlob) : null;
+  const id = crypto.randomUUID();
+  const audioBlob = file;
+  const track = {
+    id, title, artist, album, duration: dur,
+    audioUrl, coverUrl,
+    addedAt: Date.now(), playCount: 0, lastPlayed: null,
+    fileName: file.name
+  };
+  state.library.push(track);
+  if (db) await saveTrackToDB(track, coverBlob, audioBlob);
+  if (state.queue.length === 0) { state.queue = state.library.map(t => t.id); state.queueIndex = 0; }
+  updatePlayerUI();
+}
+
+function getAudioDuration(url) {
+  return new Promise(resolve => {
+    const a = new Audio(); a.src = url;
+    a.addEventListener('loadedmetadata', () => resolve(a.duration || 0));
+    a.addEventListener('error', () => resolve(0));
+  });
+}
+
+// ─── Library tabs / Filter tabs ───────────────────────────────────────────────────
+document.querySelectorAll('.lib-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.lib-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.libTab = tab.dataset.libtab;
+    renderLibrary();
+  });
+});
+document.querySelectorAll('.filter-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    state.searchFilter = tab.dataset.filter;
+    renderSearch();
+  });
+});
+document.getElementById('search-input').addEventListener('input', renderSearch);
+
+// ─── Settings persistence ───────────────────────────────────────────────────────
+function saveSettings() {
+  state.settings.ipodMode = document.getElementById('toggle-ipod').checked;
+  state.settings.gapless  = document.getElementById('toggle-gapless').checked;
+  try { localStorage.setItem('musify_settings', JSON.stringify(state.settings)); } catch(e) {}
+}
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem('musify_settings') || '{}');
+    if (s.ipodMode !== undefined) { state.settings.ipodMode = s.ipodMode; document.getElementById('toggle-ipod').checked = s.ipodMode; }
+    if (s.gapless  !== undefined) { state.settings.gapless  = s.gapless;  document.getElementById('toggle-gapless').checked = s.gapless; }
+  } catch(e) {}
+}
+
+// ─── Helpers ───────────────────────────────────────────────────────────────────────────────
+function fmt(s) { if (!s || isNaN(s) || s < 0) return '0:00'; const m = Math.floor(s / 60), sec = Math.floor(s % 60); return `${m}:${sec.toString().padStart(2,'0')}`; }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── PWA Service Worker ───────────────────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ─── Init ──────────────────────────────────────────────────────────────────────────────────
+async function init() {
+  loadSettings();
+  state.playlists = DEMO_PLAYLISTS;
+  try {
+    await openDB();
+    const data = await getAllTracksFromDB();
+    state.library = data.tracks.map(t => {
+      const coverRec = data.covers.find(c => c.id === t.id);
+      const audioRec = data.audios.find(a => a.id === t.id);
+      return {
+        ...t,
+        audioUrl: audioRec ? URL.createObjectURL(audioRec.blob) : null,
+        coverUrl: coverRec ? URL.createObjectURL(coverRec.blob) : null,
+      };
+    });
+    if (state.library.length > 0 && state.queue.length === 0) {
+      state.queue = state.library.filter(t => t.audioUrl).map(t => t.id);
+      state.queueIndex = 0;
+    }
+  } catch(e) {
+    console.warn('IndexedDB init failed:', e);
+  }
+  renderHome();
+  updatePlayerUI();
+}
+
+init();
+</script>
+</body>
+</html>
